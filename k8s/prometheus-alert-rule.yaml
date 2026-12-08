@@ -1,0 +1,29 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: shopops-alerts
+  namespace: monitoring
+  labels:
+    release: monitoring
+spec:
+  groups:
+    - name: shopops.pod.rules
+      rules:
+        - alert: ShopOpsPodCrashLooping
+          expr: rate(kube_pod_container_status_restarts_total{namespace="retail"}[5m]) > 0
+          for: 30s
+          labels:
+            severity: critical
+            service: shopops
+          annotations:
+            summary: "Pod {{ $labels.pod }} in namespace {{ $labels.namespace }} is crash-looping"
+            description: "Container {{ $labels.container }} in pod {{ $labels.pod }} has restarted repeatedly (CrashLoopBackOff)."
+        - alert: ShopOpsPodNotReady
+          expr: kube_pod_status_ready{namespace="retail", condition="true"} == 0
+          for: 1m
+          labels:
+            severity: warning
+            service: shopops
+          annotations:
+            summary: "Pod {{ $labels.pod }} in namespace {{ $labels.namespace }} is not ready"
+            description: "Pod {{ $labels.pod }} has been unready for more than 1 minute."

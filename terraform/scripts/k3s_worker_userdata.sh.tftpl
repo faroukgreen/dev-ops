@@ -1,0 +1,32 @@
+#!/bin/bash
+set -euxo pipefail
+exec > >(tee /var/log/shopops-k3s-worker.log) 2>&1
+
+dnf update -y
+dnf install -y conntrack-tools jq
+
+MASTER_IP="${master_private_ip}"
+
+# Configure containerd to trust the in-VPC registry on master_ip:30500
+mkdir -p /etc/rancher/k3s
+cat <<EOF > /etc/rancher/k3s/registries.yaml
+mirrors:
+  "$${MASTER_IP}:30500":
+    endpoint:
+      - "http://$${MASTER_IP}:30500"
+configs:
+  "$${MASTER_IP}:30500":
+    tls:
+      insecure_skip_verify: true
+EOF
+
+# Wait for k3s control-plane API to become reachable
+until curl -kfsS "https://$${MASTER_IP}:6443/ping" >/dev/null 2>&1; do
+  echo "Waiting for k3s master at $${MASTER_IP}:6443..."
+  sleep 5
+done
+
+# Join k3s cluster as worker node
+curl -sfL https://get.k3s.io | K3S_URL="https://$${MASTER_IP}:6443" K3S_TOKEN="${k3s_token}" INSTALL_K3S_EXEC="agent --node-name=k3s-worker" sh -
+
+echo "k3s worker joined at $(date -u)"

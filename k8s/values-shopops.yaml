@@ -1,0 +1,86 @@
+# k8s/values-shopops.yaml — ShopOps Helm values for the 5 Retail Store Microservices
+# Hybrid persistence: in-cluster MySQL/PostgreSQL/RabbitMQ/Redis + Managed AWS DynamoDB (`shopops-carts`)
+
+catalog:
+  fullnameOverride: catalog
+  resources:
+    requests:
+      cpu: 100m
+      memory: 192Mi
+    limits:
+      memory: 384Mi
+  app:
+    persistence:
+      provider: mysql
+  mysql:
+    create: true
+
+cart:
+  fullnameOverride: carts
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 512Mi
+  app:
+    persistence:
+      provider: dynamodb
+      dynamodb:
+        tableName: shopops-carts
+        createTable: false
+  dynamodb:
+    create: false
+
+orders:
+  fullnameOverride: orders
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 512Mi
+  app:
+    persistence:
+      provider: postgres
+    messaging:
+      provider: rabbitmq
+  postgresql:
+    create: true
+  rabbitmq:
+    create: true
+
+checkout:
+  fullnameOverride: checkout
+  resources:
+    requests:
+      cpu: 100m
+      memory: 192Mi
+    limits:
+      memory: 384Mi
+  app:
+    persistence:
+      provider: redis
+    endpoints:
+      orders: http://orders:80
+  redis:
+    create: true
+
+ui:
+  fullnameOverride: ui
+  replicaCount: 2
+  service:
+    type: LoadBalancer
+    port: 80
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 512Mi
+  app:
+    endpoints:
+      catalog: http://catalog:80
+      carts: http://carts:80
+      checkout: http://checkout:80
+      orders: http://orders:80

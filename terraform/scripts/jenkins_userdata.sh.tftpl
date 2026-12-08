@@ -1,0 +1,93 @@
+#!/bin/bash
+set -euxo pipefail
+exec > >(tee /var/log/shopops-bootstrap.log) 2>&1
+
+# 1. Add 2GB swap so Maven/Docker builds never OOM on t3.small
+if [ ! -f /swapfile ]; then
+  dd if=/dev/zero of=/swapfile bs=128M count=16
+  chmod 600 /swapfile
+  mkswap /swapfile
+  swapon /swapfile
+  echo '/swapfile swap swap defaults 0 0' >> /etc/fstab
+fi
+
+# 2. Base tools + Docker + Java 21 (required by Jenkins LTS)
+dnf update -y
+dnf install -y docker git java-21-amazon-corretto-headless jq tar gzip unzip
+
+# Allow insecure registry inside private VPC subnet for sandbox mode
+mkdir -p /etc/docker
+cat <<'EOF' > /etc/docker/daemon.json
+{
+  "insecure-registries": ["10.0.0.0/16"]
+}
+EOF
+
+systemctl enable --now docker
+usermod -aG docker ec2-user
+
+# 3. Install kubectl (v1.30) and helm
+curl -fsSL "https://dl.k8s.io/release/v1.30.6/bin/linux/amd64/kubectl" -o /usr/local/bin/kubectl
+chmod +x /usr/local/bin/kubectl
+
+curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
+
+# 4. Install Trivy vulnerability scanner
+curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /usr/local/bin
+trivy --version
+
+# 5. Install Jenkins LTS
+curl -fsSL https://pkg.jenkins.io/redhat-stable/jenkins.repo -o /etc/yum.repos.d/jenkins.repo
+rpm --import https://pkg.jenkins.io/rpm-stable/repodata/repomd.xml.key
+
+dnf install -y jenkins
+usermod -aG docker jenkins
+
+# Pre-install essential CI/CD plugins via Jenkins Plugin Installation Manager
+mkdir -p /var/lib/jenkins/plugins
+curl -fsSL https://github.com/jenkinsci/plugin-installation-manager-tool/releases/download/2.13.2/jenkins-plugin-manager-2.13.2.jar -o /tmp/jpm.jar
+java -jar /tmp/jpm.jar --war /usr/share/java/jenkins.war --plugin-download-directory /var/lib/jenkins/plugins --plugins git github workflow-aggregator ws-cleanup timestamper
+rm -f /tmp/jpm.jar
+
+# Seed Jenkins pipeline job pointing to GitHub repo with GitHub webhook trigger
+mkdir -p /var/lib/jenkins/init.groovy.d
+cat <<GROOVY > /var/lib/jenkins/init.groovy.d/02-seed-shopops-job.groovy
+import jenkins.model.*
+import org.jenkinsci.plugins.workflow.job.WorkflowJob
+import org.jenkinsci.plugins.workflow.cps.CpsScmFlowDefinition
+import hudson.plugins.git.GitSCM
+import hudson.plugins.git.BranchSpec
+import com.cloudbees.jenkins.GitHubPushTrigger
+
+def instance = Jenkins.getInstance()
+instance.setNumExecutors(2)
+def jobName = "shopops-ui-pipeline"
+if (instance.getItem(jobName) == null) {
+    def job = instance.createProject(WorkflowJob, jobName)
+    def scm = new GitSCM("${github_repo_url}")
+    scm.branches = [new BranchSpec("*/master")]
+    def definition = new CpsScmFlowDefinition(scm, "Jenkinsfile")
+    definition.setLightweight(true)
+    job.setDefinition(definition)
+    job.addTrigger(new GitHubPushTrigger())
+    job.save()
+}
+instance.save()
+GROOVY
+chown -R jenkins:jenkins /var/lib/jenkins
+
+mkdir -p /var/lib/jenkins/.kube /var/lib/jenkins/tmp
+chown -R jenkins:jenkins /var/lib/jenkins
+
+# Use disk-backed tmpdir and 2G /tmp tmpfs so Jenkins Disk Space Monitor stays online
+mount -o remount,size=2G /tmp || true
+grep -q "/tmp " /etc/fstab || echo "tmpfs /tmp tmpfs defaults,size=2G 0 0" >> /etc/fstab
+mkdir -p /etc/systemd/system/jenkins.service.d
+cat <<'EOF' > /etc/systemd/system/jenkins.service.d/override.conf
+[Service]
+Environment="JAVA_OPTS=-Djava.awt.headless=true -Djava.io.tmpdir=/var/lib/jenkins/tmp"
+EOF
+systemctl daemon-reload
+
+systemctl enable --now jenkins
+echo "Jenkins bootstrap completed at $(date -u)"

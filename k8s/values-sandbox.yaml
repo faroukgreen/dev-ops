@@ -1,0 +1,6 @@
+# k8s/values-sandbox.yaml — Sandbox override exposing UI via NodePort 30080 behind AWS ELB
+ui:
+  service:
+    type: NodePort
+    port: 80
+    nodePort: 30080

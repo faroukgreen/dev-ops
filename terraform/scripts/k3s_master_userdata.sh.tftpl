@@ -1,0 +1,85 @@
+#!/bin/bash
+set -euxo pipefail
+exec > >(tee /var/log/shopops-k3s-master.log) 2>&1
+
+dnf update -y
+dnf install -y conntrack-tools jq tar gzip
+
+PRIVATE_IP=$(curl -s http://169.254.169.254/latest/meta-data/local-ipv4)
+PUBLIC_IP=$(curl -s http://169.254.169.254/latest/meta-data/public-ipv4)
+
+# Configure containerd to allow the in-VPC registry at master_ip:30500
+mkdir -p /etc/rancher/k3s
+cat <<EOF > /etc/rancher/k3s/registries.yaml
+mirrors:
+  "$${PRIVATE_IP}:30500":
+    endpoint:
+      - "http://$${PRIVATE_IP}:30500"
+configs:
+  "$${PRIVATE_IP}:30500":
+    tls:
+      insecure_skip_verify: true
+EOF
+
+# Install k3s control-plane (includes metrics-server and local-path storage)
+curl -sfL https://get.k3s.io | INSTALL_K3S_EXEC="server \
+  --token=${k3s_token} \
+  --node-name=k3s-master \
+  --tls-san=$${PRIVATE_IP} \
+  --tls-san=$${PUBLIC_IP} \
+  --disable=traefik \
+  --write-kubeconfig-mode=644" sh -
+
+# Wait until node is Ready
+until /usr/local/bin/kubectl get nodes | grep -q " Ready "; do
+  sleep 5
+done
+
+# Create target namespaces
+/usr/local/bin/kubectl create namespace retail --dry-run=client -o yaml | /usr/local/bin/kubectl apply -f -
+/usr/local/bin/kubectl create namespace monitoring --dry-run=client -o yaml | /usr/local/bin/kubectl apply -f -
+
+# Deploy in-VPC private Docker registry on NodePort 30500 (pinned to k3s-master)
+cat <<'YAML' | /usr/local/bin/kubectl apply -f -
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vpc-registry
+  namespace: kube-system
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: vpc-registry
+  template:
+    metadata:
+      labels:
+        app: vpc-registry
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: k3s-master
+      containers:
+        - name: registry
+          image: registry:2
+          ports:
+            - containerPort: 5000
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: vpc-registry
+  namespace: kube-system
+spec:
+  type: NodePort
+  selector:
+    app: vpc-registry
+  ports:
+    - port: 5000
+      targetPort: 5000
+      nodePort: 30500
+YAML
+
+# Install Helm
+curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
+
+echo "k3s master ready at $(date -u)"
