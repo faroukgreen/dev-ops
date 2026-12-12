@@ -1,6 +1,6 @@
 deployment_mode = "eks"
 aws_region      = "us-east-1"
 cluster_name    = "eks-shopops"
-eks_version     = "1.30"
+eks_version     = "1.36"
 allowed_cidr    = "105.110.86.221/32"
 github_repo_url = "https://github.com/faroukgreen/dev-ops.git"

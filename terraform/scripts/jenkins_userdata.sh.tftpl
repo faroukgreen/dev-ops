@@ -26,8 +26,8 @@ EOF
 systemctl enable --now docker
 usermod -aG docker ec2-user
 
-# 3. Install kubectl (v1.30) and helm
-curl -fsSL "https://dl.k8s.io/release/v1.30.6/bin/linux/amd64/kubectl" -o /usr/local/bin/kubectl
+# 3. Install kubectl (v1.36) and helm
+curl -fsSL "https://dl.k8s.io/release/v1.36.0/bin/linux/amd64/kubectl" -o /usr/local/bin/kubectl
 chmod +x /usr/local/bin/kubectl
 
 curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash

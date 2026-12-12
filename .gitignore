@@ -45,3 +45,7 @@ screenshots
 !.yarn/releases
 !.yarn/sdks
 !.yarn/versions
+terraform/plan.out
+*.tfstate
+*.tfstate.backup
+.terraform/
