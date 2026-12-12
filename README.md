@@ -1,7 +1,7 @@
 # ShopOps — Automated Deployment of an E-Commerce Platform on AWS
 
 **University of Constantine 2 • NTIC Faculty • DevOps & AWS Cloud Module**  
-**Team:** benamer-farouk/boulakroune-abderraouf  
+**Team:** boulakroune-abderraouf/Benamer-farouk 
 **Upstream Reference:** [`aws-containers/retail-store-sample-app`](https://github.com/aws-containers/retail-store-sample-app)
 
 ---
@@ -10,7 +10,7 @@
 
 ShopOps deploys a 5-microservice e-commerce platform (`ui`, `catalog`, `carts`, `orders`, `checkout`) with hybrid persistence (in-cluster MySQL, PostgreSQL, RabbitMQ, Redis + managed AWS DynamoDB `shopops-carts`), automated CI/CD via GitHub Webhooks and Jenkins, full Kubernetes observability (`kube-prometheus-stack` + Alertmanager), serverless CloudWatch incident remediation (SNS → Python Lambda → DynamoDB + S3), HPA autoscaling, and strict AWS Academy FinOps controls.
 
-![ShopOps Architecture](docs/screenshots/00_architecture_diagram.png)
+![ShopOps Architecture](docs/screenshots/5830030939248070995.jpg)
 
 ### Dual-Mode Infrastructure (`eks` vs `sandbox`)
 Because AWS Academy environments vary between **AWS Academy Sandbox** (which permits EC2, VPC, ELB, S3, SNS, Lambda, CloudWatch, and DynamoDB via `LabRole`, while restricting `eks:CreateCluster` and `ecr:CreateRepository`) and **AWS Academy Learner Lab** (which permits managed EKS and ECR), [`terraform/`](terraform/) supports both modes cleanly via `var.deployment_mode`:
