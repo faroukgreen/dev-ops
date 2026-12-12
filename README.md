@@ -1,6 +1,6 @@
-# ShopOps — Automated Deployment of an E-Commerce Platform on AWS
+﻿# ShopOps â€” Automated Deployment of an E-Commerce Platform on AWS
 
-**University of Constantine 2 • NTIC Faculty • DevOps & AWS Cloud Module**  
+**University of Constantine 2 â€¢ NTIC Faculty â€¢ DevOps & AWS Cloud Module**  
 **Team:** boulakroune-abderraouf/Benamer-farouk 
 **Upstream Reference:** [`aws-containers/retail-store-sample-app`](https://github.com/aws-containers/retail-store-sample-app)
 
@@ -8,7 +8,7 @@
 
 ## Architecture Overview
 
-ShopOps deploys a 5-microservice e-commerce platform (`ui`, `catalog`, `carts`, `orders`, `checkout`) with hybrid persistence (in-cluster MySQL, PostgreSQL, RabbitMQ, Redis + managed AWS DynamoDB `shopops-carts`), automated CI/CD via GitHub Webhooks and Jenkins, full Kubernetes observability (`kube-prometheus-stack` + Alertmanager), serverless CloudWatch incident remediation (SNS → Python Lambda → DynamoDB + S3), HPA autoscaling, and strict AWS Academy FinOps controls.
+ShopOps deploys a 5-microservice e-commerce platform (`ui`, `catalog`, `carts`, `orders`, `checkout`) with hybrid persistence (in-cluster MySQL, PostgreSQL, RabbitMQ, Redis + managed AWS DynamoDB `shopops-carts`), automated CI/CD via GitHub Webhooks and Jenkins, full Kubernetes observability (`kube-prometheus-stack` + Alertmanager), serverless CloudWatch incident remediation (SNS â†’ Python Lambda â†’ DynamoDB + S3), HPA autoscaling, and strict AWS Academy FinOps controls.
 
 ![ShopOps Architecture](docs/screenshots/5830030939248070995.jpg)
 
@@ -26,38 +26,37 @@ Because AWS Academy environments vary between **AWS Academy Sandbox** (which per
 
 ```text
 .
-├── Jenkinsfile                     # Automated CI/CD: Build -> Trivy Scan -> Push -> K8s Rollout
-├── terraform/
-│   ├── backend.tf                  # S3 remote state backend (shopops-tfstate-092942940327)
-│   ├── versions.tf                 # Terraform >= 1.9, AWS ~> 5.70
-│   ├── variables.tf                # Mode selector, restricted CIDR, GitHub webhook CIDRs
-│   ├── main.tf                     # VPC (no NAT GW), EKS / k3s cluster, DynamoDB, ECR
-│   ├── jenkins.tf                  # Jenkins EC2 (t3.small + LabInstanceProfile + restricted SG)
-│   ├── monitoring_serverless.tf    # S3 archive, SNS topic, Python Lambda, CloudWatch CPU alarm
-│   ├── outputs.tf                  # Endpoints, IPs, bucket, SNS, Lambda, and ELB URLs
-│   ├── sandbox.tfvars / eks.tfvars # Environment variable presets
-│   └── scripts/*.tftpl             # EC2 user-data bootstrap scripts
-├── lambda/
-│   ├── incident_handler.py         # SNS -> DynamoDB (shopops-incidents) + S3 JSON archive
-│   └── dynamodb_bootstrap.py       # LabRole DynamoDB table bootstrap for sandbox testing
-├── k8s/
-│   ├── values-shopops.yaml         # 5 microservices + DynamoDB cart integration
-│   ├── values-sandbox.yaml         # NodePort 30080 override for AWS ELB
-│   ├── hpa-ui.yaml                 # HorizontalPodAutoscaler (2..5 replicas @ 50% CPU)
-│   ├── monitoring-values.yaml      # kube-prometheus-stack persistent Helm values
-│   ├── prometheus-alert-rule.yaml  # PrometheusRule (ShopOpsPodCrashLooping, ShopOpsPodNotReady)
-│   └── storageclass-gp3.yaml       # EBS gp3 StorageClass for EKS
-├── scripts/
-│   ├── setup-kubeconfig.sh         # Syncs kubeconfig to operator and Jenkins EC2
-│   ├── deploy-k8s.sh               # Helm deploy for retail + monitoring + alerts + HPA
-│   ├── load-test.sh                # Concurrent HTTP load test validating HPA scaling
-│   └── cleanup.sh                  # Mandatory FinOps teardown + CLI verification
-└── docs/
-    ├── ShopOps_Report.md / .pdf    # Comprehensive technical report with screenshots
-    ├── post-mortem.md              # 1-page blameless post-mortem
-    ├── grafana-dashboard.json      # Exported Grafana Kubernetes dashboard
-    ├── ShopOps_Demo.mp4            # Narrated 6-minute project demo video
-    └── screenshots/                # Real UI, Grafana, Prometheus, Jenkins, and CLI captures
+â”œâ”€â”€ Jenkinsfile                     # Automated CI/CD: Build -> Trivy Scan -> Push -> K8s Rollout
+â”œâ”€â”€ terraform/
+â”‚   â”œâ”€â”€ backend.tf                  # S3 remote state backend (shopops-tfstate-092942940327)
+â”‚   â”œâ”€â”€ versions.tf                 # Terraform >= 1.9, AWS ~> 5.70
+â”‚   â”œâ”€â”€ variables.tf                # Mode selector, restricted CIDR, GitHub webhook CIDRs
+â”‚   â”œâ”€â”€ main.tf                     # VPC (no NAT GW), EKS / k3s cluster, DynamoDB, ECR
+â”‚   â”œâ”€â”€ jenkins.tf                  # Jenkins EC2 (t3.small + LabInstanceProfile + restricted SG)
+â”‚   â”œâ”€â”€ monitoring_serverless.tf    # S3 archive, SNS topic, Python Lambda, CloudWatch CPU alarm
+â”‚   â”œâ”€â”€ outputs.tf                  # Endpoints, IPs, bucket, SNS, Lambda, and ELB URLs
+â”‚   â”œâ”€â”€ sandbox.tfvars / eks.tfvars # Environment variable presets
+â”‚   â””â”€â”€ scripts/*.tftpl             # EC2 user-data bootstrap scripts
+â”œâ”€â”€ lambda/
+â”‚   â”œâ”€â”€ incident_handler.py         # SNS -> DynamoDB (shopops-incidents) + S3 JSON archive
+â”‚   â””â”€â”€ dynamodb_bootstrap.py       # LabRole DynamoDB table bootstrap for sandbox testing
+â”œâ”€â”€ k8s/
+â”‚   â”œâ”€â”€ values-shopops.yaml         # 5 microservices + DynamoDB cart integration
+â”‚   â”œâ”€â”€ values-sandbox.yaml         # NodePort 30080 override for AWS ELB
+â”‚   â”œâ”€â”€ hpa-ui.yaml                 # HorizontalPodAutoscaler (2..5 replicas @ 50% CPU)
+â”‚   â”œâ”€â”€ monitoring-values.yaml      # kube-prometheus-stack persistent Helm values
+â”‚   â”œâ”€â”€ prometheus-alert-rule.yaml  # PrometheusRule (ShopOpsPodCrashLooping, ShopOpsPodNotReady)
+â”‚   â””â”€â”€ storageclass-gp3.yaml       # EBS gp3 StorageClass for EKS
+â”œâ”€â”€ scripts/
+â”‚   â”œâ”€â”€ setup-kubeconfig.sh         # Syncs kubeconfig to operator and Jenkins EC2
+â”‚   â”œâ”€â”€ deploy-k8s.sh               # Helm deploy for retail + monitoring + alerts + HPA
+â”‚   â”œâ”€â”€ load-test.sh                # Concurrent HTTP load test validating HPA scaling
+â”‚   â””â”€â”€ cleanup.sh                  # Mandatory FinOps teardown + CLI verification
+â””â”€â”€ docs/
+    â”œâ”€â”€ ShopOps_Report.md / .pdf    # Comprehensive technical report with screenshots
+    â”œâ”€â”€ post-mortem.md              # 1-page blameless post-mortem
+    â”œâ”€â”€ grafana-dashboard.json      # Exported Grafana Kubernetes dashboard
+    â””â”€â”€ screenshots/                # Real UI, Grafana, Prometheus, Jenkins, and CLI captures
 ```
 
 ---
@@ -97,3 +96,4 @@ aws s3 ls s3://shopops-incidents-$(aws sts get-caller-identity --query Account -
 ```bash
 ./scripts/cleanup.sh sandbox.tfvars   # or eks.tfvars
 ```
+
